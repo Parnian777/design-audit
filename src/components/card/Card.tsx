@@ -1,3 +1,6 @@
+/* INCONSISTENCY [CRITICAL]: Figma defines a `contact-card` component (Components page, node 1:143)
+   with no code counterpart. It should live at src/components/contact-card/ContactCard.tsx.
+   Spec: 280×96px horizontal layout, 96×96px avatar, radius-lg, 1px navy border. */
 import {Button} from '../button/Button'
 import styles from './Card.module.css'
 

@@ -1,3 +1,5 @@
+/* INCONSISTENCY [WARNING]: --size-button-height (40px) is defined in tokens.css but never used here.
+   Either add `height: var(--size-button-height)` or remove the token. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -8,16 +10,22 @@
   font-family: var(--font-family);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
+  /* INCONSISTENCY [WARNING]: line-height: 1 collapses text to 14px, making the button ~30px tall.
+     Figma renders at 33px using intrinsic line-height (~1.21×). Change to `normal` to match. */
   line-height: 1;
   cursor: pointer;
   border: var(--size-border) solid transparent;
 }
 
+/* INCONSISTENCY [CRITICAL]: Figma button primary fill is bound to variable 3:58 = #113281.
+   Code uses --color-navy = #1b2a4e. Fix in Figma: rebind variable 3:58 to #1b2a4e. */
 .primary {
   background: var(--color-navy);
   color: var(--color-white);
 }
 
+/* INCONSISTENCY [CRITICAL]: Figma button secondary border uses variable 3:58 = #113281.
+   Code uses --color-navy = #1b2a4e. Same fix as above. */
 .secondary {
   background: var(--color-white);
   color: var(--color-navy);

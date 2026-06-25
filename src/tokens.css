@@ -20,13 +20,19 @@
   --font-weight-bold: 700;
   --font-size-subtitle: 12px;
   --font-size-body: 14px;
+  /* INCONSISTENCY [INFO]: same value as --font-size-body (14px) — redundant token.
+     Consolidate to --font-size-body unless nav size is expected to diverge in the future. */
   --font-size-nav: 14px;
   --font-size-title: 16px;
 
   --size-border: 1px;
+  /* INCONSISTENCY [WARNING]: defined but never used — Button.module.css does not reference this.
+     Either add `height: var(--size-button-height)` to .button or remove this token. */
   --size-button-height: 40px;
   --size-card-width: 320px;
   --size-card-image-height: 160px;
+  /* INCONSISTENCY [WARNING]: defined but never used — no CSS file constrains layout to this width.
+     Add `max-width: var(--size-page-width)` to the page shell in App.css, or remove this token. */
   --size-page-width: 1440px;
   --size-header-height: 72px;
   --size-footer-height: 80px;

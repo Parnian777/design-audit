@@ -9,6 +9,8 @@
   box-sizing: border-box;
 }
 
+/* INCONSISTENCY [CRITICAL]: Figma header logo text is bound to variable 3:58 = #113281.
+   Code uses --color-navy = #1b2a4e. Fix in Figma: rebind the text fill to #1b2a4e. */
 .logo {
   font-family: var(--font-family);
   font-size: var(--font-size-title);
@@ -22,6 +24,8 @@
   gap: var(--space-lg);
 }
 
+/* INCONSISTENCY [WARNING]: font-weight not set — relies on browser default (400).
+   Add `font-weight: var(--font-weight-regular)` to make token usage explicit. */
 .navLink {
   font-family: var(--font-family);
   font-size: var(--font-size-nav);

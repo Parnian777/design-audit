@@ -1,3 +1,6 @@
+/* INCONSISTENCY [CRITICAL]: Figma footer component definition background uses variable 3:58 = #113281.
+   Code uses --color-navy = #1b2a4e. The Home page instance is correct (#1b2a4e) but the
+   component definition is out of sync. Fix in Figma: rebind the component fill to #1b2a4e. */
 .footer {
   width: 100%;
   height: var(--size-footer-height);
@@ -10,4 +13,6 @@
   box-sizing: border-box;
   font-family: var(--font-family);
   font-size: var(--font-size-body);
+  /* INCONSISTENCY [WARNING]: font-weight not set — relies on browser default (400).
+     Add `font-weight: var(--font-weight-regular)` to make token usage explicit. */
 }

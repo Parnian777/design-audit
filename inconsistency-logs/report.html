@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design ↔ Code Inconsistency Report</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #1b2a4e;
+      --figma-blue: #113281;
+      --white:   #ffffff;
+      --bg:      #f4f5f7;
+      --surface: #ffffff;
+      --border:  #e2e5ed;
+      --text:    #1a1d23;
+      --muted:   #6b7280;
+
+      --red:    #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+
+      --amber:    #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+
+      --green:    #16a34a;
+      --green-bg: #f0fdf4;
+      --green-border: #bbf7d0;
+
+      --blue:    #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+
+      --radius: 10px;
+      --code-bg: #1e2330;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .topbar-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .topbar-meta  { font-size: 13px; opacity: 0.65; }
+    .figma-link {
+      font-size: 12px;
+      color: #93c5fd;
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid rgba(147,197,253,0.4);
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .figma-link:hover { background: rgba(147,197,253,0.1); }
+
+    /* ── SUMMARY STRIP ── */
+    .summary {
+      display: flex;
+      gap: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+    }
+    .summary-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 28px 16px 0;
+      margin-right: 28px;
+      border-right: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .summary-item:last-child { border-right: none; }
+    .summary-count { font-size: 24px; font-weight: 700; line-height: 1; }
+    .summary-label { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot-red   { background: var(--red); }
+    .dot-amber { background: var(--amber); }
+    .dot-green { background: var(--green); }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 110px);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      padding: 0 20px;
+      margin-bottom: 8px;
+      margin-top: 16px;
+    }
+    .sidebar-label:first-child { margin-top: 0; }
+    .sidebar a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 20px;
+      text-decoration: none;
+      font-size: 13px;
+      color: var(--text);
+      border-left: 3px solid transparent;
+      transition: background 0.1s;
+    }
+    .sidebar a:hover { background: var(--bg); }
+    .sidebar a.active { border-left-color: var(--navy); background: #f0f2f8; font-weight: 600; }
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 10px;
+      line-height: 1.4;
+    }
+    .badge-red    { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border); }
+    .badge-amber  { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .badge-green  { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .badge-blue   { background: var(--blue-bg);  color: var(--blue);  border: 1px solid var(--blue-border); }
+
+    /* ── MAIN CONTENT ── */
+    .content {
+      padding: 36px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* ── SECTION ── */
+    .section { scroll-margin-top: 24px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .section-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .icon-red    { background: var(--red-bg); }
+    .icon-amber  { background: var(--amber-bg); }
+    .icon-green  { background: var(--green-bg); }
+    .section-title { font-size: 18px; font-weight: 700; }
+    .section-desc  { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 32px 0 0;
+    }
+
+    /* ── ISSUE CARD ── */
+    .issue {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .issue:last-child { margin-bottom: 0; }
+    .issue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .issue-title { font-size: 14px; font-weight: 600; }
+    .issue-body  { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* severity left border */
+    .issue.critical { border-left: 4px solid var(--red); }
+    .issue.warning  { border-left: 4px solid var(--amber); }
+    .issue.info     { border-left: 4px solid var(--blue); }
+
+    /* ── COMPARISON GRID ── */
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .compare-col { display: flex; flex-direction: column; gap: 8px; }
+    .compare-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .compare-label::before {
+      content: '';
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 2px;
+    }
+    .label-figma::before  { background: #9747ff; }
+    .label-code::before   { background: #0ea5e9; }
+
+    /* ── FIGMA PREVIEW ── */
+    .figma-preview {
+      background: #e8eaf0;
+      border-radius: 8px;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 80px;
+    }
+    .figma-preview img {
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 4px;
+      display: block;
+    }
+    .figma-preview.wide img { max-height: 120px; }
+    .figma-preview.tall img { max-height: 300px; }
+
+    /* ── CODE BLOCK ── */
+    pre {
+      background: var(--code-bg);
+      border-radius: 8px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #e2e8f0;
+      font-family: 'SF Mono', 'Fira Code', 'Fira Mono', Consolas, monospace;
+    }
+    .kw   { color: #c084fc; }  /* keyword / property */
+    .val  { color: #34d399; }  /* value */
+    .cmt  { color: #64748b; font-style: italic; }
+    .hi   { color: #fbbf24; }  /* highlight / token name */
+    .str  { color: #fb923c; }  /* string */
+    .err  { color: #f87171; }  /* error / mismatch */
+    .ok   { color: #4ade80; }  /* match */
+
+    /* ── CALLOUT ── */
+    .callout {
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .callout-icon { flex-shrink: 0; margin-top: 1px; }
+    .callout.red    { background: var(--red-bg);   border: 1px solid var(--red-border);   color: #7f1d1d; }
+    .callout.amber  { background: var(--amber-bg); border: 1px solid var(--amber-border); color: #78350f; }
+    .callout.green  { background: var(--green-bg); border: 1px solid var(--green-border); color: #14532d; }
+    .callout.blue   { background: var(--blue-bg);  border: 1px solid var(--blue-border);  color: #1e3a8a; }
+    .callout strong { font-weight: 600; }
+
+    /* ── COLOR SWATCHES ── */
+    .swatch-row {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .swatch-chip {
+      width: 36px; height: 36px;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+    .swatch-info { font-size: 12px; line-height: 1.5; }
+    .swatch-name { font-weight: 600; }
+    .swatch-hex  { color: var(--muted); font-family: monospace; }
+
+    .vs-arrow {
+      font-size: 20px;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+    }
+    td {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:hover td { background: #fafbfc; }
+    .check { color: var(--green); font-weight: 700; }
+    .cross { color: var(--red);   font-weight: 700; }
+    .dash  { color: var(--muted); }
+    code {
+      background: #f1f3f8;
+      border: 1px solid #e2e5ed;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Design ↔ Code Inconsistency Report</div>
+    <div class="topbar-meta">Project: codebase-figma-alignment-demo &nbsp;·&nbsp; Generated: 2026-06-18</div>
+  </div>
+  <a class="figma-link" href="https://www.figma.com/design/R7CbqnBL1D60dkDPTMXRcT/Hackathon-futurice?node-id=1-118" target="_blank">↗ Open in Figma</a>
+</div>
+
+<!-- SUMMARY STRIP -->
+<div class="summary">
+  <div class="summary-item">
+    <div class="dot dot-red"></div>
+    <div>
+      <div class="summary-count" style="color:var(--red)">2</div>
+      <div class="summary-label">Critical</div>
+    </div>
+  </div>
+  <div class="summary-item">
+    <div class="dot dot-amber"></div>
+    <div>
+      <div class="summary-count" style="color:var(--amber)">5</div>
+      <div class="summary-label">Warnings</div>
+    </div>
+  </div>
+  <div class="summary-item">
+    <div class="dot dot-green"></div>
+    <div>
+      <div class="summary-count" style="color:var(--green)">3</div>
+      <div class="summary-label">Info</div>
+    </div>
+  </div>
+  <div class="summary-item" style="border-right:none">
+    <div>
+      <div class="summary-count" style="color:var(--muted)">5</div>
+      <div class="summary-label">Components checked</div>
+    </div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-label">Checks</div>
+    <a href="#existence">Existence Parity <span class="badge badge-red">1</span></a>
+    <a href="#spacing">Spacing &amp; Sizing <span class="badge badge-amber">3</span></a>
+    <a href="#typography">Typography <span class="badge badge-amber">2</span></a>
+    <a href="#color">Color <span class="badge badge-red">1</span></a>
+    <a href="#border">Border &amp; Radius <span class="badge badge-green">✓</span></a>
+    <a href="#tokens">Token Usage <span class="badge badge-amber">3</span></a>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="content">
+
+    <!-- ══ 1. EXISTENCE PARITY ══ -->
+    <section class="section" id="existence">
+      <div class="section-header">
+        <div class="section-icon icon-red">🧩</div>
+        <div>
+          <div class="section-title">Existence Parity</div>
+          <div class="section-desc">Components present in Figma but missing in code, or vice-versa</div>
+        </div>
+      </div>
+
+      <!-- Component map table -->
+      <div class="issue info" style="margin-bottom:16px">
+        <div class="issue-header">
+          <span class="issue-title">Component inventory</span>
+          <span class="badge badge-blue">5 Figma · 4 Code</span>
+        </div>
+        <div class="issue-body">
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>In Figma</th>
+                <th>In Code</th>
+                <th>File</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>button</strong></td>
+                <td><span class="check">✓</span> COMPONENT_SET (primary, secondary)</td>
+                <td><span class="check">✓</span></td>
+                <td><code>components/button/Button.tsx</code></td>
+              </tr>
+              <tr>
+                <td><strong>card</strong></td>
+                <td><span class="check">✓</span></td>
+                <td><span class="check">✓</span></td>
+                <td><code>components/card/Card.tsx</code></td>
+              </tr>
+              <tr>
+                <td><strong>header</strong></td>
+                <td><span class="check">✓</span></td>
+                <td><span class="check">✓</span></td>
+                <td><code>components/header/Header.tsx</code></td>
+              </tr>
+              <tr>
+                <td><strong>footer</strong></td>
+                <td><span class="check">✓</span></td>
+                <td><span class="check">✓</span></td>
+                <td><code>components/footer/Footer.tsx</code></td>
+              </tr>
+              <tr style="background:#fff8f8">
+                <td><strong>contact-card</strong></td>
+                <td><span class="check">✓</span></td>
+                <td><span class="cross">✗ Missing</span></td>
+                <td><span class="dash">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- contact-card detail -->
+      <div class="issue critical">
+        <div class="issue-header">
+          <span class="issue-title">contact-card — exists in Figma, no code counterpart</span>
+          <span class="badge badge-red">Critical</span>
+        </div>
+        <div class="issue-body">
+          <div class="compare">
+            <div class="compare-col">
+              <div class="compare-label label-figma">Figma component</div>
+              <div class="figma-preview">
+                <img src="assets/figma-contact-card.png" alt="contact-card Figma component" />
+              </div>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label label-code">Code</div>
+              <pre><span class="cmt">// No file exists for this component.</span>
+<span class="cmt">// Expected path:</span>
+<span class="err">src/components/contact-card/</span>
+<span class="err">  ContactCard.tsx</span>
+<span class="err">  ContactCard.module.css</span></pre>
+              <div class="callout red">
+                <span class="callout-icon">⚠️</span>
+                <div>
+                  <strong>Figma spec:</strong> 280 × 96 px horizontal layout — square avatar image (96 × 96, <code>color-image-bg</code>) + text content column. White background, <code>radius-lg</code> (12 px), 1 px navy border, <code>strokeAlign: INSIDE</code>.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-divider" />
+
+    <!-- ══ 2. SPACING & SIZING ══ -->
+    <section class="section" id="spacing">
+      <div class="section-header">
+        <div class="section-icon icon-amber">📐</div>
+        <div>
+          <div class="section-title">Spacing &amp; Sizing</div>
+          <div class="section-desc">Padding, gap, width, height values vs token definitions</div>
+        </div>
+      </div>
+
+      <!-- Button height -->
+      <div class="issue warning">
+        <div class="issue-header">
+          <span class="issue-title">Button height — Figma 33 px vs Code ~30 px</span>
+          <span class="badge badge-amber">Warning</span>
+        </div>
+        <div class="issue-body">
+          <div class="compare">
+            <div class="compare-col">
+              <div class="compare-label label-figma">Figma (33 px rendered height)</div>
+              <div class="figma-preview">
+                <img src="assets/figma-button-primary.png" alt="Figma button primary" />
+              </div>
+              <pre><span class="cmt">/* Figma component — Button primary */</span>
+<span class="kw">paddingTop</span>:    <span class="val">8px</span>
+<span class="kw">paddingBottom</span>: <span class="val">8px</span>
+<span class="kw">line-height</span>:   <span class="val">intrinsic</span> <span class="cmt">/* ~1.21 × font-size */</span>
+<span class="cmt">/* 8 + 17 + 8 = 33 px */</span></pre>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label label-code">Code (~30 px rendered height)</div>
+              <pre><span class="cmt">/* Button.module.css */</span>
+<span class="kw">.button</span> {
+  <span class="kw">padding</span>: <span class="hi">var(--space-sm)</span> <span class="hi">var(--space-md)</span><span class="cmt">; /* 8px 16px */</span>
+  <span class="err">line-height</span>: <span class="err">1</span><span class="cmt">;  ← collapses text to 14px</span>
+  <span class="cmt">/* 8 + 14 + 8 = 30 px */</span>
+}</pre>
+              <div class="callout amber">
+                <span class="callout-icon">💡</span>
+                <div><strong>Fix:</strong> Remove <code>line-height: 1</code> or change it to <code>line-height: normal</code> so the button height matches Figma's intrinsic text height.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unused: --size-button-height -->
+      <div class="issue warning">
+        <div class="issue-header">
+          <span class="issue-title"><code>--size-button-height: 40px</code> — defined but never used</span>
+          <span class="badge badge-amber">Warning</span>
+        </div>
+        <div class="issue-body">
+          <div class="compare">
+            <div class="compare-col">
+              <div class="compare-label label-code">tokens.css (defined)</div>
+              <pre><span class="cmt">/* tokens.css */</span>
+<span class="kw">--size-button-height</span>: <span class="val">40px</span><span class="cmt">; /* ← defined */</span></pre>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label label-code">Button.module.css (not referenced)</div>
+              <pre><span class="cmt">/* Button.module.css — no height set */</span>
+<span class="kw">.button</span> {
+  <span class="kw">padding</span>: <span class="hi">var(--space-sm)</span> <span class="hi">var(--space-md)</span>;
+  <span class="cmt">/* --size-button-height is never used */</span>
+}</pre>
+            </div>
+          </div>
+          <div class="callout amber">
+            <span class="callout-icon">💡</span>
+            <div><strong>Fix:</strong> Either add <code>height: var(--size-button-height)</code> to <code>.button</code>, or remove the dead token from <code>tokens.css</code>. Note: using it will change the button height to 40 px — make sure Figma is updated to match.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unused: --size-page-width -->
+      <div class="issue warning">
+        <div class="issue-header">
+          <span class="issue-title"><code>--size-page-width: 1440px</code> — defined but never used</span>
+          <span class="badge badge-amber">Warning</span>
+        </div>
+        <div class="issue-body">
+          <div class="compare">
+            <div class="compare-col">
+              <div class="compare-label label-figma">Figma — fixed 1440 px width</div>
+              <div class="figma-preview wide">
+                <img src="assets/figma-header.png" alt="Figma header at 1440px" />
+              </div>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label label-code">Code — fluid 100%</div>
+              <pre><span class="cmt">/* Header.module.css */</span>
+<span class="kw">.header</span> {
+  <span class="kw">width</span>: <span class="val">100%</span><span class="cmt">; /* fluid, not fixed */</span>
+  <span class="cmt">/* --size-page-width: 1440px never used */</span>
+}</pre>
+              <div class="callout amber">
+                <span class="callout-icon">💡</span>
+                <div><strong>Fix:</strong> If the layout should be max-width constrained, add <code>max-width: var(--size-page-width)</code> to the page shell in <code>App.css</code>. Otherwise remove the token.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-divider" />
+
+    <!-- ══ 3. TYPOGRAPHY ══ -->
+    <section class="section" id="typography">
+      <div class="section-header">
+        <div class="section-icon icon-amber">🔤</div>
+        <div>
+          <div class="section-title">Typography</div>
+          <div class="section-desc">Font size, weight, and line-height per component</div>
+        </div>
+      </div>
+
+      <div class="callout green" style="margin-bottom:16px">
+        <span class="callout-icon">✅</span>
+        <div>Font sizes confirmed matching: header logo 16 px bold, footer text 14 px regular, button text 14 px semibold (inferred from Figma rendered height).</div>
+      </div>
+
+      <!-- Footer font-weight -->
+      <div class="issue warning">
+        <div class="issue-header">
+          <span class="issue-title">Footer — <code>font-weight</code> not explicitly set</span>
+          <span class="badge badge-amber">Warning</span>
+        </div>
+        <div class="issue-body">
+          <div class="compare">
+            <div class="compare-col">
+              <div class="compare-label label-figma">Figma</div>
+              <div class="figma-preview">
+                <img src="assets/figma-footer.png" alt="Figma footer" />
+              </div>
+              <pre><span class="cmt">/* Footer text node */</span>
+<span class="kw">fontWeight</span>: <span class="val">400</span> <span class="cmt">/* Regular — explicit */</span>
+<span class="kw">fontSize</span>:   <span class="val">14px</span></pre>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label label-code">Code</div>
+              <pre><span class="cmt">/* Footer.module.css */</span>
+<span class="kw">.footer</span> {
+  <span class="kw">font-size</span>: <span class="hi">var(--font-size-body)</span><span class="cmt">; /* ✓ */</span>
+  <span class="err">/* font-weight not set */</span>
+  <span class="cmt">/* relies on browser default (400) */</span>
+}</pre>
+              <div class="callout amber">
+                <span class="callout-icon">💡</span>
+                <div><strong>Fix:</strong> Add <code>font-weight: var(--font-weight-regular);</code> to <code>.footer</code> to make the intent explicit and token-backed.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nav link font-weight -->
+      <div class="issue warning">
+        <div class="issue-header">
+          <span class="issue-title">Nav links — <code>font-weight</code> not explicitly set</span>
+          <span class="badge badge-amber">Warning</span>
+        </div>
+        <div class="issue-body">
+          <div class="compare">
+            <div class="compare-col">
+              <div class="compare-label label-figma">Figma header (nav area)</div>
+              <div class="figma-preview wide">
+                <img src="assets/figma-header.png" alt="Figma header" />
+              </div>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label label-code">Code</div>
+              <pre><span class="cmt">/* Header.module.css */</span>
+<span class="kw">.navLink</span> {
+  <span class="kw">font-size</span>:   <span class="hi">var(--font-size-nav)</span><span class="cmt">; /* ✓ */</span>
+  <span class="kw">color</span>:       <span class="hi">var(--color-navy)</span><span class="cmt">;   /* ✓ */</span>
+  <span class="err">/* font-weight not set */</span>
+}</pre>
+              <div class="callout amber">
+                <span class="callout-icon">💡</span>
+                <div><strong>Fix:</strong> Add <code>font-weight: var(--font-weight-regular);</code> to <code>.navLink</code>.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-divider" />
+
+    <!-- ══ 4. COLOR ══ -->
+    <section class="section" id="color">
+      <div class="section-header">
+        <div class="section-icon icon-red">🎨</div>
+        <div>
+          <div class="section-title">Color</div>
+          <div class="section-desc">Fill and stroke values vs token definitions</div>
+        </div>
+      </div>
+
+      <div class="issue critical">
+        <div class="issue-header">
+          <span class="issue-title">Navy color mismatch — Figma component definitions use a different blue than the code token</span>
+          <span class="badge badge-red">Critical</span>
+        </div>
+        <div class="issue-body">
+
+          <!-- Swatches -->
+          <div class="swatch-row">
+            <div class="swatch">
+              <div class="swatch-chip" style="background:#113281"></div>
+              <div class="swatch-info">
+                <div class="swatch-name">Figma variable 3:58</div>
+                <div class="swatch-hex">#113281</div>
+                <div style="font-size:11px;color:var(--muted)">Used in component definitions</div>
+              </div>
+            </div>
+            <div class="vs-arrow">≠</div>
+            <div class="swatch">
+              <div class="swatch-chip" style="background:#1b2a4e"></div>
+              <div class="swatch-info">
+                <div class="swatch-name"><code>--color-navy</code></div>
+                <div class="swatch-hex">#1b2a4e</div>
+                <div style="font-size:11px;color:var(--muted)">Used in code</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Affected components -->
+          <table>
+            <thead>
+              <tr>
+                <th>Element</th>
+                <th>Figma color</th>
+                <th>Code color</th>
+                <th>Match</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Button primary background</td>
+                <td><span style="font-family:monospace;font-size:12px">#113281</span></td>
+                <td><code>--color-navy</code> = #1b2a4e</td>
+                <td><span class="cross">✗</span></td>
+              </tr>
+              <tr>
+                <td>Button secondary border</td>
+                <td><span style="font-family:monospace;font-size:12px">#113281</span></td>
+                <td><code>--color-navy</code> = #1b2a4e</td>
+                <td><span class="cross">✗</span></td>
+              </tr>
+              <tr>
+                <td>Header logo text</td>
+                <td><span style="font-family:monospace;font-size:12px">#113281</span></td>
+                <td><code>--color-navy</code> = #1b2a4e</td>
+                <td><span class="cross">✗</span></td>
+              </tr>
+              <tr>
+                <td>Footer background (component def)</td>
+                <td><span style="font-family:monospace;font-size:12px">#113281</span></td>
+                <td><code>--color-navy</code> = #1b2a4e</td>
+                <td><span class="cross">✗</span></td>
+              </tr>
+              <tr style="background:#f0fdf4">
+                <td>Footer background (Home page instance)</td>
+                <td><span style="font-family:monospace;font-size:12px">#1b2a4e</span></td>
+                <td><code>--color-navy</code> = #1b2a4e</td>
+                <td><span class="check">✓</span> <span style="font-size:11px;color:var(--muted)">(instance overrides component)</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Side by side -->
+          <div class="compare">
+            <div class="compare-col">
+              <div class="compare-label label-figma">Figma component definitions</div>
+              <div class="figma-preview">
+                <img src="assets/figma-button-primary.png" alt="Button primary using #113281" style="margin-bottom:12px" />
+                <img src="assets/figma-footer.png" alt="Footer using #113281" />
+              </div>
+              <pre><span class="cmt">/* Figma variable bound to components */</span>
+<span class="kw">VariableID</span>: <span class="err">3:58</span>
+<span class="kw">Resolved</span>:   <span class="err">#113281</span> <span class="cmt">← brighter blue</span></pre>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label label-code">Code</div>
+              <pre><span class="cmt">/* tokens.css */</span>
+<span class="kw">--color-navy</span>: <span class="val">#1b2a4e</span><span class="cmt">; /* darker navy */</span>
+
+<span class="cmt">/* Button.module.css */</span>
+<span class="kw">.primary</span> {
+  <span class="kw">background</span>: <span class="hi">var(--color-navy)</span><span class="cmt">; /* #1b2a4e */</span>
+}
+<span class="kw">.secondary</span> {
+  <span class="kw">border-color</span>: <span class="hi">var(--color-navy)</span>;
+}
+
+<span class="cmt">/* Footer.module.css */</span>
+<span class="kw">.footer</span> {
+  <span class="kw">background</span>: <span class="hi">var(--color-navy)</span><span class="cmt">; /* #1b2a4e */</span>
+}
+
+<span class="cmt">/* Header.module.css */</span>
+<span class="kw">.logo</span> {
+  <span class="kw">color</span>: <span class="hi">var(--color-navy)</span><span class="cmt">; /* #1b2a4e */</span>
+}</pre>
+
+              <div class="callout red">
+                <span class="callout-icon">⚠️</span>
+                <div>
+                  <strong>Root cause:</strong> The Figma component library uses a pre-existing variable (<code>3:58</code> = #113281) that was never updated to match the code's <code>--color-navy: #1b2a4e</code>. Additionally, the footer and header <em>instances</em> on the Home page canvas were manually rebound to the correct color — so the live page looks right, but <strong>the component definitions in the library are out of sync</strong>. Any new screen built from the components will render the wrong shade.
+                  <br/><br/>
+                  <strong>Fix:</strong> In Figma, update variable <code>3:58</code>'s value to <code>#1b2a4e</code>, or rebind all component fills to the <code>css variables / color-navy</code> variable.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-divider" />
+
+    <!-- ══ 5. BORDER & RADIUS ══ -->
+    <section class="section" id="border">
+      <div class="section-header">
+        <div class="section-icon icon-green">⬡</div>
+        <div>
+          <div class="section-title">Border &amp; Radius</div>
+          <div class="section-desc">cornerRadius, strokeWeight, strokeAlign vs CSS</div>
+        </div>
+      </div>
+
+      <div class="callout green">
+        <span class="callout-icon">✅</span>
+        <div>All border and radius values match between Figma and code. No issues found.</div>
+      </div>
+
+      <div class="issue info" style="margin-top:16px">
+        <div class="issue-header">
+          <span class="issue-title">Verified values</span>
+          <span class="badge badge-green">All clear</span>
+        </div>
+        <div class="issue-body">
+          <table>
+            <thead>
+              <tr><th>Component</th><th>Figma cornerRadius</th><th>Code token</th><th>strokeWeight / align</th><th>Match</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>button</td>
+                <td>8 px</td>
+                <td><code>var(--radius-md)</code> = 8 px</td>
+                <td>1 px / INSIDE</td>
+                <td><span class="check">✓</span></td>
+              </tr>
+              <tr>
+                <td>card</td>
+                <td>12 px</td>
+                <td><code>var(--radius-lg)</code> = 12 px</td>
+                <td>none</td>
+                <td><span class="check">✓</span></td>
+              </tr>
+              <tr>
+                <td>header</td>
+                <td>none</td>
+                <td>none</td>
+                <td>none</td>
+                <td><span class="check">✓</span></td>
+              </tr>
+              <tr>
+                <td>footer</td>
+                <td>none</td>
+                <td>none</td>
+                <td>none</td>
+                <td><span class="check">✓</span></td>
+              </tr>
+              <tr>
+                <td>contact-card</td>
+                <td>12 px (<code>radius-lg</code>)</td>
+                <td><span class="dash">— no code</span></td>
+                <td>1 px / INSIDE</td>
+                <td><span class="dash">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-divider" />
+
+    <!-- ══ 6. TOKEN USAGE ══ -->
+    <section class="section" id="tokens">
+      <div class="section-header">
+        <div class="section-icon icon-amber">🏷️</div>
+        <div>
+          <div class="section-title">Token Usage</div>
+          <div class="section-desc">Tokens defined but unused, and values hardcoded instead of using a token</div>
+        </div>
+      </div>
+
+      <div class="callout green" style="margin-bottom:16px">
+        <span class="callout-icon">✅</span>
+        <div><strong>No hardcoded values found.</strong> All CSS files consistently use <code>var()</code> references for every color, spacing, radius, and typography value.</div>
+      </div>
+
+      <!-- Dead tokens -->
+      <div class="issue warning">
+        <div class="issue-header">
+          <span class="issue-title">Dead tokens — defined in <code>tokens.css</code> but never referenced</span>
+          <span class="badge badge-amber">Warning</span>
+        </div>
+        <div class="issue-body">
+          <pre><span class="cmt">/* tokens.css */</span>
+<span class="err">--size-button-height</span>: <span class="val">40px</span><span class="cmt">;  /* not used in Button.module.css */</span>
+<span class="err">--size-page-width</span>:    <span class="val">1440px</span><span class="cmt">; /* not used in any CSS file */</span></pre>
+          <div class="callout amber">
+            <span class="callout-icon">💡</span>
+            <div>Either wire these into the relevant CSS, or remove them to keep the token file as the single source of truth. Stale tokens cause confusion when designers reference them in Figma.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Redundant token -->
+      <div class="issue info">
+        <div class="issue-header">
+          <span class="issue-title">Redundant token — <code>--font-size-nav</code> duplicates <code>--font-size-body</code></span>
+          <span class="badge badge-blue">Info</span>
+        </div>
+        <div class="issue-body">
+          <pre><span class="cmt">/* tokens.css */</span>
+<span class="kw">--font-size-body</span>: <span class="val">14px</span>;
+<span class="hi">--font-size-nav</span>:  <span class="val">14px</span><span class="cmt">;  /* same value — semantic alias or accidental duplicate? */</span></pre>
+          <div class="callout blue">
+            <span class="callout-icon">ℹ️</span>
+            <div>If nav links are intentionally allowed to diverge from body text in the future, the alias is valid. If not, consolidate to <code>--font-size-body</code> to reduce token surface area.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Implicit font-weight -->
+      <div class="issue warning">
+        <div class="issue-header">
+          <span class="issue-title">Implicit font-weight — footer and nav links rely on browser default instead of a token</span>
+          <span class="badge badge-amber">Warning</span>
+        </div>
+        <div class="issue-body">
+          <pre><span class="cmt">/* tokens.css — token exists but is not wired up */</span>
+<span class="kw">--font-weight-regular</span>: <span class="val">400</span>;
+
+<span class="cmt">/* Footer.module.css */</span>
+<span class="kw">.footer</span> {
+  <span class="kw">font-size</span>: <span class="hi">var(--font-size-body)</span>;
+  <span class="err">/* font-weight: missing */</span>
+}
+
+<span class="cmt">/* Header.module.css */</span>
+<span class="kw">.navLink</span> {
+  <span class="kw">font-size</span>: <span class="hi">var(--font-size-nav)</span>;
+  <span class="err">/* font-weight: missing */</span>
+}</pre>
+          <div class="callout amber">
+            <span class="callout-icon">💡</span>
+            <div><strong>Fix:</strong> Add <code>font-weight: var(--font-weight-regular);</code> to <code>.footer</code> and <code>.navLink</code>. Currently correct by accident — this will break silently if a parent ever sets a different weight.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // Highlight active sidebar link on scroll
+  const sections = document.querySelectorAll('.section');
+  const links = document.querySelectorAll('.sidebar a');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { threshold: 0.3 });
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
