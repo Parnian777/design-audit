@@ -2,7 +2,7 @@
 
 A reference web app that demonstrates automated design-to-code parity auditing — catching visual inconsistencies between a Figma file and a React codebase before they ship.
 
-**Live preview:** [Parnian777.github.io/design-audit](https://Parnian777.github.io/design-audit/)
+**[Live Preview](https://Parnian777.github.io/design-audit/inconsistency-logs/report.html)** · **[Web Page](https://Parnian777.github.io/design-audit/)** · **[Figma File](https://www.figma.com/design/R7CbqnBL1D60dkDPTMXRcT/Hackathon-futurice?node-id=1-52&t=LnobU9UupgxYzjdI-1)**
 
 ---
 
